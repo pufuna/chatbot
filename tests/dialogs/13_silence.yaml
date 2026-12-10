@@ -1,0 +1,12 @@
+name: Клиент молчит — переспрос, предупреждение, заявка и завершение
+turns:
+  - bot: ["Здравствуйте"]
+  - silence: true
+    bot: ["Вы меня слышите", "Расскажите, с чем вам помочь"]
+  - silence: true
+    bot: ["Я вас не слышу"]
+  - silence: true
+    bot: ["Завершаю звонок"]
+    actions: [callback, hangup]
+outcome: abandoned
+ended: true

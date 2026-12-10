@@ -1,0 +1,25 @@
+id: diag_symptom
+start: find
+description: "Диагностика по описанию неисправности"
+steps:
+  find:
+    call: find_symptom
+    on: {found: intro, not_found: clarify}
+  clarify:
+    say: "Опишите подробнее, что происходит. Например: двигатель не крутится, гудит или выбивает автомат."
+    listen: any
+    on: {any: find_again}
+  find_again:
+    call: find_symptom
+    on: {found: intro, not_found: unknown}
+  intro:
+    say: "Понял: {issue.title}. Давайте найдём причину."
+    next: causes
+  causes:
+    type: iterate_causes
+    slot: issue
+    on: {resolved: "main:resolved", exhausted: "diag_error:exhausted", escalate: "diag_error:service"}
+  unknown:
+    call: reason_not_found
+    say: "С такой неисправностью лучше разберётся инженер."
+    next: "escalate:"

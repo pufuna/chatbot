@@ -1,0 +1,13 @@
+# ДЕМО-ДАННЫЕ. Не являются технической информацией ESQ.
+defaults:
+  source: {manual: "ДЕМО", note: "TODO_VERIFY: заменить данными из руководства"}
+  verified: false
+items:
+  - series: ESQ-DEMO-VFD
+    type: vfd
+    title: "Демонстрационный преобразователь частоты"
+    aliases: ["демо пч", "демо частотник", "демо 1"]
+  - series: ESQ-DEMO-SS
+    type: soft_starter
+    title: "Демонстрационное устройство плавного пуска"
+    aliases: ["демо упп", "демо плавный пуск", "демо 2"]

@@ -1,0 +1,22 @@
+id: param_info
+start: lookup
+description: "Справка по параметру"
+steps:
+  lookup:
+    call: lookup_parameter
+    on: {found: tell, ambiguous: ask_series, not_found: unknown, no_param: ask}
+  ask:
+    say: "Назовите номер параметра."
+    listen: parameter
+    on: {parameter: lookup, dont_know: "main:topic", "no": "main:topic"}
+  ask_series:
+    say: "Уточните серию устройства. Она указана на наклейке сбоку корпуса."
+    listen: series
+    on: {series: lookup, dont_know: unknown, "no": unknown}
+  tell:
+    say: "{param_text}"
+    next: "main:info_given"
+  unknown:
+    call: reason_not_found
+    say: "Параметр {parameter} я не нашёл в своей базе."
+    next: "escalate:"

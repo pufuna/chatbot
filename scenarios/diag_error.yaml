@@ -1,0 +1,62 @@
+id: diag_error
+start: lookup
+description: "Диагностика по коду ошибки"
+steps:
+  lookup:
+    call: lookup_error
+    on: {found: confirm, ambiguous: ask_series, not_found: unknown, no_code: ask_code}
+  ask_code:
+    say: "Назовите, пожалуйста, код ошибки с экрана. Можно по буквам."
+    listen: error_code
+    reprompt: "Прочитайте код с экрана по буквам и цифрам. Например: О, Цэ, один."
+    on: {error_code: lookup, dont_know: no_display, "no": no_display}
+  no_display:
+    say: "Хорошо. Тогда опишите, что происходит с устройством или двигателем."
+    listen: any
+    on: {any: "diag_symptom:"}
+  ask_series:
+    say: "Такой код есть в нескольких сериях. Какая серия у вашего устройства? Она указана на наклейке сбоку корпуса."
+    listen: series
+    reprompt: "Назовите серию с наклейки на корпусе. Если не можете посмотреть, скажите «не знаю»."
+    on: {series: lookup, dont_know: ask_type, "no": ask_type}
+  ask_type:
+    say: "Хорошо. Это преобразователь частоты или устройство плавного пуска?"
+    listen: device_type
+    on: {vfd: lookup_by_type, soft_starter: lookup_by_type, dont_know: unclear}
+  lookup_by_type:
+    call: lookup_error
+    on: {found: confirm, ambiguous: unclear, not_found: unknown, no_code: ask_code}
+  confirm:
+    say: "Ошибка {error.spoken_code}: {error.title}. Верно?"
+    listen: yes_no
+    on: {"yes": causes, "no": code_changed, dont_know: causes}
+  code_changed:
+    call: code_changed
+    on: {changed: lookup, same: ask_code_again}
+  ask_code_again:
+    clear: [error_code, error, issue]
+    say: "Тогда повторите код ещё раз, пожалуйста, по буквам."
+    listen: error_code
+    reprompt: "Прочитайте код с экрана по буквам и цифрам."
+    on: {error_code: lookup, dont_know: no_display, "no": no_display}
+  causes:
+    type: iterate_causes
+    slot: issue
+    say: "Давайте разберёмся. Я буду называть причины по очереди."
+    on: {resolved: "main:resolved", exhausted: exhausted, escalate: service}
+  exhausted:
+    call: reason_exhausted
+    say: "Я перебрал все известные мне причины."
+    next: "escalate:"
+  service:
+    call: reason_service
+    say: "Похоже, нужна диагностика специалистом."
+    next: "escalate:"
+  unclear:
+    call: reason_not_found
+    say: "Без серии устройства я не могу точно определить ошибку."
+    next: "escalate:"
+  unknown:
+    call: reason_not_found
+    say: "Ошибку {error_code} я не нашёл в своей базе."
+    next: "escalate:"

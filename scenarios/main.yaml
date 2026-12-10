@@ -1,0 +1,39 @@
+id: main
+start: greet
+description: "Приветствие, определение темы, завершение звонка"
+steps:
+  greet:
+    say: >-
+      Здравствуйте! Вы позвонили в техническую поддержку ESQ. Я голосовой помощник, разговор записывается.
+      Расскажите, с чем вам помочь. Например, назовите код ошибки на экране.
+    listen: intent
+    reprompt: "Скажите коротко: на экране ошибка, нужна помощь с подключением или с настройкой?"
+    on: &route
+      error_code: "diag_error:"
+      symptom: "diag_symptom:"
+      setup: "procedure:"
+      wiring: "procedure:"
+      parameter_info: "param_info:"
+  topic:
+    say: "Расскажите, с чем вам помочь."
+    listen: intent
+    reprompt: "Скажите коротко: на экране ошибка, нужна помощь с подключением или с настройкой?"
+    on: *route
+  resolved:
+    call: mark_resolved
+    say: "Отлично, рад, что получилось!"
+    next: anything_else
+  info_given:
+    call: mark_resolved
+    next: anything_else
+  anything_else:
+    say: "Могу ещё чем-нибудь помочь?"
+    listen: intent
+    reprompt: "Если есть ещё вопрос, скажите какой. Если нет, скажите «нет»."
+    on:
+      <<: *route
+      "yes": topic
+      "no": goodbye
+  goodbye:
+    say: "Спасибо за звонок! Если понадобится помощь, звоните. До свидания!"
+    action: hangup

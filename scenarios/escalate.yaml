@@ -1,0 +1,15 @@
+id: escalate
+start: check
+description: "Перевод на инженера или заявка на обратный звонок"
+steps:
+  check:
+    call: engineers_available
+    on: {"yes": transfer, "no": callback}
+  transfer:
+    say: "Соединяю с инженером. Я передам ему суть вопроса, повторять не придётся. Оставайтесь на линии."
+    action: transfer
+  callback:
+    say: >-
+      Сейчас инженеры не на связи. Я оформил заявку, инженер перезвонит вам на этот номер
+      в рабочее время. До свидания!
+    action: callback

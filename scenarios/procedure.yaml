@@ -1,0 +1,29 @@
+id: procedure
+start: find
+description: "Пошаговые инструкции по настройке и подключению"
+steps:
+  find:
+    call: find_procedure
+    on: {found: intro, not_found: clarify}
+  clarify:
+    say: "Уточните, пожалуйста, что именно нужно настроить или подключить?"
+    listen: any
+    on: {any: find_again}
+  find_again:
+    call: find_procedure
+    on: {found: intro, not_found: unknown}
+  intro:
+    say: "Хорошо: {procedure.title}. Я буду диктовать по одному шагу."
+    next: steps
+  steps:
+    type: iterate_procedure
+    slot: procedure
+    on: {completed: "main:resolved", failed: failed}
+  failed:
+    call: reason_procedure_failed
+    say: "Давайте подключим инженера, он поможет разобраться."
+    next: "escalate:"
+  unknown:
+    call: reason_not_found
+    say: "Такой инструкции у меня пока нет."
+    next: "escalate:"
