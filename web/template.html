@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тестовый звонок ESQ</title>
+<meta name="claude:search" content="Тестовая среда голосового бота техподдержки: можно позвонить боту, говорить в микрофон или писать текстом и слушать его ответы. Слева идёт разговор, справа видно, что бот понял, на каком шаге сценария он находится и когда переводит звонок на инженера. Похоже на экран оператора колл-центра или симулятор звонка.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: инструмент для проверки бота, плотный и спокойный
+   IDEA экран оператора колл-центра: слева разговор, справа карточка звонка
+   PICTURE сам разговор: реплики бота и клиента, большая кнопка микрофона
+   COLOUR небо #4fb3e8 полосой сверху, белый, чернила #10223a, оранжевый #ff7a1a для перевода и микрофона
+   TYPE Outfit 600 + Inter
+   LAYOUT полоса с названием и статусом; ниже разговор на 2/3 и карточка на 1/3; на телефоне карточка под разговором */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:#4fb3e8;--sky-ink:#0b2a44;--soft:light-dark(#eef6fb,#12243a);--line:light-dark(#d6e3ec,#22384f);--mute:light-dark(#4d6074,#9fb2c6);--or:#ff7a1a;--bot:light-dark(#eef6fb,#15304a);--me:light-dark(#10223a,#2b6c9c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2{font-family:Outfit,Inter,sans-serif;font-weight:600;letter-spacing:-.02em;margin:0}
+button,input{font:inherit}
+.top{background:var(--sky);color:var(--sky-ink);padding:14px max(3vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.top h1{font-size:clamp(24px,3vw,32px);line-height:1.05}
+.top p{margin:2px 0 0;font-size:14px}
+.status{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{background:#ffffffcc;color:var(--sky-ink);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.pill.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1aa35a;margin-right:7px;vertical-align:1px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--sky)}
+.btn:focus-visible,.chip:focus-visible,#msg:focus-visible,#mic:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.btn.dark{background:var(--sky-ink);color:#fff;border-color:var(--sky-ink)}
+.btn:disabled{opacity:.5;cursor:default}
+main{flex:1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0;min-height:0}
+.call{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.log{flex:1;overflow-y:auto;padding:20px max(3vw,16px);display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(620px,88%);padding:10px 14px;border-radius:14px;white-space:pre-wrap}
+.msg.bot{background:var(--bot);border-top-left-radius:4px}
+.msg.me{background:var(--me);color:#fff;align-self:flex-end;border-top-right-radius:4px}
+.msg.sys{align-self:center;max-width:100%;font-size:14px;color:var(--mute);background:none;padding:2px 0;text-align:center}
+.msg.act{align-self:stretch;max-width:100%;border:2px solid var(--or);background:color-mix(in srgb,var(--or) 8%,var(--bg))}
+.msg.act b{display:block;margin-bottom:4px}
+.who{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.me .who{color:#d4e6f5}
+.bar{border-top:1px solid var(--line);padding:12px max(3vw,16px);display:flex;gap:10px;align-items:center}
+#mic{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--or);color:#fff;cursor:pointer;display:grid;place-items:center}
+#mic svg{width:26px;height:26px}
+#mic.on{animation:pulse 1.2s infinite}
+#mic[hidden]{display:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ff7a1a88}100%{box-shadow:0 0 0 16px #ff7a1a00}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none;outline:4px solid var(--or)}}
+#msg{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink);font-size:16px}
+.hint{font-size:13px;color:var(--mute);padding:0 max(3vw,16px) 10px}
+aside{overflow-y:auto;padding:18px max(2vw,16px);display:flex;flex-direction:column;gap:18px;background:var(--soft)}
+aside h2{font-size:18px;margin-bottom:8px}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+dt{color:var(--mute)}
+dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.step{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:inline-block;overflow-wrap:anywhere}
+ul.checked{margin:6px 0 0;padding-left:18px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer;font-size:14px}
+.chip:hover{border-color:var(--sky)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+label.sw{display:flex;align-items:center;gap:10px;font-size:15px;min-height:36px;cursor:pointer}
+label.sw input{width:20px;height:20px;accent-color:var(--or)}
+.note{font-size:13px;color:var(--mute);margin:0}
+.load{margin:auto;text-align:center;color:var(--mute);max-width:360px}
+.load .track{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}
+.load .fill{height:100%;width:5%;background:var(--sky);transition:width .3s}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);overflow-y:auto}.call{border-right:0;min-height:72vh}aside{overflow:visible}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Тестовый звонок</h1>
+    <p>Голосовой бот техподдержки ESQ. Говорите в микрофон или пишите так, как сказали бы по телефону.</p>
+  </div>
+  <div class="status">
+    <span class="pill" id="pill">Загрузка…</span>
+    <button class="btn dark" id="newcall" disabled>Новый звонок</button>
+  </div>
+</header>
+<main>
+  <section class="call" aria-label="Разговор">
+    <div class="log" id="log" aria-live="polite">
+      <div class="load" id="load">
+        <div id="loadtext">Загружаю движок бота (Python в браузере, около 15 МБ при первом открытии)…</div>
+        <div class="track"><div class="fill" id="fill"></div></div>
+      </div>
+    </div>
+    <form class="bar" id="form">
+      <button type="button" id="mic" hidden aria-label="Говорить" title="Нажмите и говорите">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <input id="msg" autocomplete="off" placeholder="Например: у меня ошибка о ц один" disabled>
+      <button class="btn dark" id="send" disabled>Сказать</button>
+    </form>
+    <div class="hint" id="hint">Коды ошибок можно говорить по буквам: «о ц один», «пэ ноль точка одиннадцать».</div>
+  </section>
+  <aside aria-label="Карточка звонка">
+    <div>
+      <h2>Что понял бот</h2>
+      <dl id="slots"><dt>Пока ничего</dt><dd></dd></dl>
+    </div>
+    <div>
+      <h2>Шаг сценария</h2>
+      <span class="step" id="pos">—</span>
+      <ul class="checked" id="checked"></ul>
+    </div>
+    <div>
+      <h2>Попробуйте сказать</h2>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div>
+      <h2>Условия звонка</h2>
+      <div class="row"><button class="btn" id="silence" type="button" disabled>Клиент молчит</button></div>
+      <label class="sw"><input type="checkbox" id="avail" checked> Инженеры на связи</label>
+      <label class="sw" id="ttsrow" hidden><input type="checkbox" id="speak" checked> Озвучивать ответы бота</label>
+      <p class="note">В базе только условные демо-данные, не из руководств ESQ. Здесь работает тот же код бота, что в репозитории.</p>
+    </div>
+  </aside>
+</main>
+<script type="application/json" id="bundle">/*BUNDLE*/</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const log = $('log'), msg = $('msg');
+const EXAMPLES = ['у меня ошибка о ц один', 'на экране ошибка о аш', 'двигатель не крутится', 'при включении выбивает автомат',
+  'как настроить пуск с клеммника', 'как сбросить на заводские настройки', 'как подключить датчик давления',
+  'что за параметр пэ ноль точка одиннадцать', 'да', 'нет', 'не знаю', 'готово', 'не получается', 'повторите',
+  'помедленнее', 'назад', 'пришлите схему', 'подождите', 'давайте сначала', 'соедините с инженером'];
+const OUTCOME = {resolved: 'решено ботом', transferred: 'переведён на инженера', callback: 'заявка на обратный звонок',
+  hangup: 'клиент завершил', abandoned: 'клиент не отвечал'};
+let py = null, tts = null, dict = null, ended = true, rate = 1, busy = false;
+
+function add(cls, who, text) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  if (who) { const w = document.createElement('span'); w.className = 'who'; w.textContent = who; d.append(w); }
+  d.append(document.createTextNode(text));
+  log.append(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+function addAction(title, body) {
+  const d = add('act', '', body || '');
+  const b = document.createElement('b'); b.textContent = title; d.prepend(b);
+}
+
+function render(t) {
+  if (t.say.length) add('bot', 'Бот', t.say.join(' '));
+  for (const a of t.actions) {
+    if (a.kind === 'transfer') addAction('Перевод на инженера. Инженер видит резюме:', a.summary);
+    else if (a.kind === 'callback') addAction('Заявка на обратный звонок. Резюме для инженера:', a.summary);
+    else if (a.kind === 'send_scheme') addAction('СМС клиенту со ссылкой на схему', a.url);
+  }
+  rate = t.rate;
+  ended = t.end;
+  const s = t.state;
+  const dl = $('slots');
+  dl.replaceChildren();
+  const rows = Object.entries(s.slots);
+  if (!rows.length) rows.push(['Пока ничего', '']);
+  for (const [k, v] of rows) {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  $('pos').textContent = s.pos || '—';
+  $('checked').replaceChildren(...s.checked.map(c => { const li = document.createElement('li'); li.textContent = c; return li; }));
+  const pill = $('pill');
+  if (ended) {
+    pill.className = 'pill';
+    pill.textContent = 'Звонок завершён: ' + (OUTCOME[s.outcome] || s.outcome || '');
+    add('sys', '', 'Звонок завершён. Нажмите «Новый звонок», чтобы начать заново.');
+  } else {
+    pill.className = 'pill live';
+    pill.textContent = t.wait > 10 ? 'Бот ждёт до ' + Math.round(t.wait) + ' с' : 'Идёт звонок';
+  }
+  for (const id of ['msg', 'send', 'silence']) $(id).disabled = ended;
+  $('mic').disabled = ended;
+  if (t.say.length) speak(t.say.join(' '));
+}
+
+function speak(text) {
+  if (!tts || !$('speak').checked) return;
+  tts.speak(text, {language: 'ru', rate}).catch(() => {});
+}
+
+function call(fn, arg) {
+  if (!py || busy) return;
+  busy = true;
+  try {
+    const out = arg === undefined ? py.globals.get(fn)() : py.globals.get(fn)(arg);
+    render(JSON.parse(out));
+  } catch (e) {
+    add('sys', '', 'Ошибка движка: ' + e.message);
+  } finally { busy = false; }
+}
+
+function userSays(text) {
+  text = text.trim();
+  if (!text || ended) return;
+  add('me', 'Клиент', text);
+  msg.value = '';
+  call('say', text);
+}
+
+function newCall() {
+  if (tts) tts.stop();
+  log.replaceChildren();
+  add('sys', '', 'Входящий звонок');
+  call('new_call');
+  msg.focus();
+}
+
+$('form').addEventListener('submit', e => { e.preventDefault(); userSays(msg.value); });
+$('newcall').addEventListener('click', newCall);
+$('silence').addEventListener('click', () => { add('sys', '', 'Клиент молчит…'); call('silence'); });
+$('avail').addEventListener('change', e => { if (py) py.globals.get('set_avail')(e.target.checked); });
+$('speak').addEventListener('change', e => { if (!e.target.checked && tts) tts.stop(); });
+$('chips').innerHTML = EXAMPLES.map(x => '<button type="button" class="chip">' + x + '</button>').join('');
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) userSays(b.textContent); });
+
+// микрофон: нажать и говорить; законченная фраза сразу уходит боту
+$('mic').addEventListener('click', () => {
+  if (!dict || ended) return;
+  if ($('mic').classList.contains('on')) { dict.stop().catch(() => {}); return; }
+  if (tts) tts.stop();
+  dict.start().catch(err => {
+    if (err && err.code === 'not_granted') { $('mic').hidden = true; $('hint').textContent = 'Микрофон не разрешён, пишите текстом.'; }
+  });
+});
+
+async function capabilities() {
+  if (!window.claude) return;
+  try {
+    tts = await window.claude.use('tts');
+    if (tts) $('ttsrow').hidden = false;
+  } catch (e) { tts = null; }
+  try {
+    dict = await window.claude.use('dictation');
+  } catch (e) { dict = null; }
+  if (!dict) return;
+  $('mic').hidden = false;
+  $('hint').textContent = 'Нажмите оранжевую кнопку и говорите: фраза уйдёт боту, когда вы замолчите. Коды можно по буквам: «о ц один».';
+  dict.onPartial(({text}) => { msg.value = text; });
+  dict.onFinal(({text}) => { dict.stop().catch(() => {}); userSays(text); });
+  dict.onState(({state}) => {
+    $('mic').classList.toggle('on', state === 'listening');
+    $('mic').setAttribute('aria-label', state === 'listening' ? 'Остановить' : 'Говорить');
+  });
+}
+
+const GLUE = `
+import sys, json
+sys.path.insert(0, '/bot')
+from app.bot import build_engine
+from app.dialog.engine import EngineConfig
+from app.dialog.session import Session
+from app.knowledge.models import ErrorCode, Symptom, Procedure, DeviceType
+
+_avail = {'v': True}
+engine = build_engine('/bot/knowledge', '/bot/scenarios', allow_unverified=True,
+                      config=EngineConfig(engineers_available=lambda: _avail['v']))
+session = None
+
+def _state():
+    s = session.slots
+    out = {}
+    if isinstance(s.get('device_type'), DeviceType): out['Устройство'] = s['device_type'].spoken
+    if s.get('series'): out['Серия'] = s['series']
+    if s.get('power_kw'): out['Мощность'] = f"{s['power_kw']:g} кВт"
+    if s.get('error_code'): out['Код ошибки'] = s['error_code']
+    issue = s.get('issue')
+    if isinstance(issue, ErrorCode): out['Ошибка'] = issue.title
+    if isinstance(issue, Symptom): out['Неисправность'] = issue.title
+    if isinstance(s.get('procedure'), Procedure): out['Инструкция'] = s['procedure'].title
+    if s.get('parameter'): out['Параметр'] = s['parameter']
+    if s.get('intent'): out['Тема'] = {'error_code': 'ошибка', 'symptom': 'неисправность', 'setup': 'настройка',
+        'wiring': 'подключение', 'parameter_info': 'параметр'}.get(s['intent'], s['intent'])
+    pos = ':'.join(session.pos) if session.pos else ''
+    if session.iter: pos += f'  (пункт {session.iter.index + 1})'
+    return {'slots': out, 'pos': pos, 'checked': session.checked, 'outcome': session.outcome}
+
+def _out(t):
+    return json.dumps({'say': t.say, 'end': t.end, 'rate': t.rate, 'wait': t.wait_timeout, 'state': _state(),
+        'actions': [{'kind': a.kind, 'summary': a.summary, 'url': a.url} for a in t.actions]}, ensure_ascii=False)
+
+def new_call():
+    global session
+    session = Session(caller='web')
+    return _out(engine.start(session))
+
+def say(text): return _out(engine.handle(session, text))
+def silence(): return _out(engine.on_silence(session))
+def set_avail(v): _avail['v'] = bool(v)
+`;
+
+async function boot() {
+  const step = (p, t) => { $('fill').style.width = p + '%'; $('loadtext').textContent = t; };
+  try {
+    step(15, 'Запускаю Python в браузере…');
+    py = await loadPyodide();
+    step(55, 'Загружаю библиотеки pydantic и pyyaml…');
+    await py.loadPackage(['pydantic', 'pyyaml']);
+    step(85, 'Загружаю код бота, базу знаний и сценарии…');
+    const files = JSON.parse($('bundle').textContent);
+    for (const [path, text] of Object.entries(files)) {
+      const dir = '/bot/' + path.split('/').slice(0, -1).join('/');
+      py.FS.mkdirTree(dir);
+      py.FS.writeFile('/bot/' + path, text);
+    }
+    await py.runPythonAsync(GLUE);
+    $('newcall').disabled = false;
+    newCall();
+  } catch (e) {
+    py = null;
+    step(100, 'Не удалось загрузить движок: ' + e.message);
+  }
+}
+
+capabilities();
+if (window.loadPyodide) boot();
+else $('loadtext').textContent = 'Не загрузилась библиотека Pyodide. Проверьте интернет и обновите страницу.';
+}
+</script>
+</body>
+</html>

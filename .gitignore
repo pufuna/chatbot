@@ -8,3 +8,4 @@ __pycache__/
 models/
 knowledge/sources/*.pdf
 recordings/
+web/dist/

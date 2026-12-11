@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: setup test lint run-sim validate
+.PHONY: setup test lint run-sim validate web
 
 setup:
 	$(PY) -m pip install -e ".[dev]"
@@ -17,3 +17,6 @@ validate:
 
 run-sim:
 	$(PY) -m app.sim.console --demo
+
+web:
+	$(PY) -m tools.build_web
